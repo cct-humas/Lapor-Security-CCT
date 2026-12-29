@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.0 (29 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.1 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,6 +25,21 @@
   #msg{color:#FFD2A1;font-size:14px;max-width:320px}
   @keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
   @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+
+  #cam{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;color:#fff}
+  #cam.on{display:flex}
+  #cam .vw{position:relative;flex:1;overflow:hidden;min-height:0}
+  #cam video{width:100%;height:100%;object-fit:cover}#cam video.mir{transform:scaleX(-1)}
+  #cam .tag{position:absolute;right:14px;top:14px;background:#F39C33;font-weight:800;font-size:12px;padding:6px 12px;border-radius:999px}
+  #cam .wm{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;background:linear-gradient(180deg,transparent,rgba(5,30,15,.75) 35%,rgba(5,30,15,.92));border-bottom:4px solid #F39C33}
+  #cam .wr{display:flex;gap:12px;align-items:center}#cam .wl{width:54px;height:54px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}#cam .wl img{width:44px}
+  #cam .clk{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.5px}#cam .dt{font-size:13px;opacity:.9;margin-left:8px;font-weight:600}
+  #cam .ps{color:#FFD08A;font-weight:700;font-size:14px}#cam .nm{font-size:13px;opacity:.95}
+  #cam .ft{display:flex;justify-content:space-between;margin-top:8px;font-size:13px}#cam .ft b{font-weight:800}#cam .sv{color:#9BE7B5;font-weight:700}
+  #cam .bar2{display:flex;align-items:center;justify-content:space-around;padding:18px 0 calc(22px + env(safe-area-inset-bottom));background:#000}
+  #cam .bar2 button{width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;cursor:pointer}
+  #cam .bar2 .sh{width:76px;height:76px;background:#fff;border:5px solid rgba(255,255,255,.35);background-clip:padding-box}
+  #cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font-size:15px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -38,6 +53,10 @@
   <button id="retry" type="button">Coba lagi</button>
   <button id="inst" type="button">⬇ Pasang aplikasi di HP</button>
 </div>
+<div id="cam"><div class="vw"><video id="cv" autoplay playsinline muted></video><div class="tag" id="ctag">ABSEN KESIAPAN</div><div class="msg" id="cmsg">Membuka kamera…</div>
+  <div class="wm"><div class="wr"><div class="wl"><img src="icon-192.png" alt=""></div><div><div><span class="clk" id="cclk">--:--:--</span><span class="dt" id="cdt"></span></div><div class="ps" id="cpos"></div><div class="nm" id="cnm"></div></div></div>
+  <div class="ft"><span><b>PT. CCT</b> Bidang Keamanan &amp; Humas</span><span class="sv">✓ Waktu server</span></div></div></div>
+  <div class="bar2"><button id="cx" aria-label="Batal">✕</button><button class="sh" id="cs" aria-label="Ambil foto"></button><button id="cf" aria-label="Ganti kamera">⟲</button></div></div>
 <iframe id="app" title="Lapor Security CCT" allow="geolocation *; camera *; clipboard-write *; fullscreen *"></iframe>
 <script>
   // ====== GANTI dengan URL Web App (.../exec) dari Apps Script ======
@@ -58,6 +77,73 @@
   inst.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; inst.style.display = "none"; };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   load();
+
+  /* ===== Kamera depan + marking (logo, tanggal, jam server, pos) untuk aplikasi Lapor Security CCT ===== */
+const pad = n => String(n).padStart(2, "0");
+const HR = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BL = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const hm = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const hms = t => { const d = new Date(t); return hm(t) + ":" + pad(d.getSeconds()); };
+const fD = t => { const d = new Date(t); return `${d.getDate()} ${BL[d.getMonth()]} ${d.getFullYear()}`; };
+const fDL = t => { const d = new Date(t); return `${HR[d.getDay()]}, ${fD(t)}`; };
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+/* foto bertanda: tanggal, jam, pos, PT CCT */
+function stamp(src, m) {
+  const W = src.width, H = src.height, sc = Math.min(1, 900 / Math.max(W, H));
+  const cv = document.createElement("canvas"); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height, u = w / 100;
+  c.drawImage(src, 0, 0, w, h);
+  const bh = u * (m.gps ? 31 : 27), g = c.createLinearGradient(0, h - bh * 1.35, 0, h);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.35, "rgba(5,30,15,.72)"); g.addColorStop(1, "rgba(5,30,15,.92)");
+  c.fillStyle = g; c.fillRect(0, h - bh * 1.35, w, bh * 1.35);
+  c.fillStyle = "#F39C33"; c.fillRect(0, h - u * .9, w, u * .9);
+  const lx = u * 4, ly = h - bh + u * 2, ls = u * 13;
+  c.fillStyle = "#fff"; rr(c, lx, ly, ls, ls, u * 2.4); c.fill();
+  if (LOGO_IMG) { const lw = ls * .8, lh = lw * LOGO_IMG.height / LOGO_IMG.width; c.drawImage(LOGO_IMG, lx + (ls - lw) / 2, ly + (ls - lh) / 2, lw, lh); }
+  const tx = lx + ls + u * 3; c.textBaseline = "top"; c.fillStyle = "#fff";
+  c.font = `800 ${u * 4.6}px system-ui,Arial`; c.fillText(hms(m.t), tx, ly - u * .4); const tw0 = c.measureText(hms(m.t) + "  ").width;
+  c.font = `600 ${u * 3.2}px system-ui,Arial`; c.fillText(fDL(m.t), tx + tw0, ly + u * 1);
+  c.font = `700 ${u * 3.3}px system-ui,Arial`; c.fillStyle = "#FFD08A"; c.fillText("Pos jaga: " + m.pos, tx, ly + u * 5.6);
+  c.fillStyle = "#fff"; c.font = `500 ${u * 3}px system-ui,Arial`; c.fillText(m.nama + (m.shift ? " • " + m.shift : ""), tx, ly + u * 9.6);
+  let y2 = ly + u * 14.6;
+  if (m.gps) { c.font = `500 ${u * 2.7}px system-ui,Arial`; c.fillStyle = "rgba(255,255,255,.8)"; c.fillText("GPS " + m.gps, lx, y2); y2 += u * 4; }
+  if (m.srv) { c.font = `700 ${u * 2.6}px system-ui,Arial`; c.fillStyle = "#9BE7B5"; c.textAlign = "right"; c.fillText("✓ Waktu server", w - u * 4, y2 + u * .6); c.textAlign = "left"; }
+  c.font = `800 ${u * 3.1}px system-ui,Arial`; c.fillStyle = "#fff"; c.fillText("PT. CCT", lx, y2 + u * .3);
+  const pw = c.measureText("PT. CCT ").width; c.font = `500 ${u * 3.1}px system-ui,Arial`; c.fillStyle = "rgba(255,255,255,.85)"; c.fillText("Bidang Keamanan & Humas", lx + pw, y2 + u * .3);
+  if (m.tag) { c.font = `800 ${u * 2.8}px system-ui,Arial`; const tw = c.measureText(m.tag).width + u * 5; c.fillStyle = "rgba(243,156,51,.95)"; rr(c, w - tw - u * 3, u * 3, tw, u * 6.4, u * 3.2); c.fill(); c.fillStyle = "#fff"; c.fillText(m.tag, w - tw - u * .5, u * 4.7); }
+  return cv.toDataURL("image/jpeg", .78);
+}
+
+  let LOGO_IMG = null; { const im = new Image(); im.onload = () => LOGO_IMG = im; im.src = "icon-192.png"; }
+  const OK_ORIGIN = o => /\.googleusercontent\.com$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o);
+  const cam = document.getElementById("cam"), cv = document.getElementById("cv"), cmsg = document.getElementById("cmsg");
+  let REQ = null, ST = null, SRV = 0, PERF = 0, GPS = "", TK = null, FACING = "user";
+  const now = () => Math.round(SRV + performance.now() - PERF);
+  function tick() { const t = now(); document.getElementById("cclk").textContent = hms(t); document.getElementById("cdt").textContent = fDL(t); }
+  async function openCam() {
+    if (ST) ST.getTracks().forEach(t => t.stop()); cmsg.style.display = ""; cmsg.textContent = "Membuka kamera…";
+    try { ST = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: FACING }, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+      cv.srcObject = ST; cv.classList.toggle("mir", FACING === "user"); cmsg.style.display = "none"; return true;
+    } catch (e) { return e; } }
+  function closeCam() { if (ST) ST.getTracks().forEach(t => t.stop()); ST = null; cam.classList.remove("on"); clearInterval(TK); }
+  addEventListener("message", async e => {
+    const d = e.data || {}; if (!d.lsc || !OK_ORIGIN(e.origin)) return;
+    if (d.lsc === "ping") { e.source.postMessage({ lsc: "pong" }, e.origin); return; }
+    if (d.lsc !== "cam") return;
+    REQ = { src: e.source, origin: e.origin, nonce: d.nonce, meta: d.meta || {} }; SRV = +d.srv || Date.now(); PERF = performance.now(); FACING = d.facing === "environment" ? "environment" : "user"; GPS = "";
+    document.getElementById("ctag").textContent = REQ.meta.tag || "FOTO"; document.getElementById("cpos").textContent = "Pos jaga: " + (REQ.meta.pos || "-");
+    document.getElementById("cnm").textContent = (REQ.meta.nama || "") + (REQ.meta.shift ? " • " + REQ.meta.shift : "");
+    cam.classList.add("on"); tick(); clearInterval(TK); TK = setInterval(tick, 250);
+    if (REQ.meta.gps && navigator.geolocation) navigator.geolocation.getCurrentPosition(p => GPS = p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5), () => { }, { enableHighAccuracy: true, timeout: 8000 });
+    const r = await openCam();
+    if (r !== true) { closeCam(); REQ.src.postMessage({ lsc: "camerr", nonce: REQ.nonce, err: (r && r.name === "NotAllowedError") ? "izin kamera ditolak" : "kamera tidak tersedia" }, REQ.origin); REQ = null; }
+  });
+  document.getElementById("cs").onclick = () => { if (!REQ || !cv.videoWidth) return;
+    const c = document.createElement("canvas"); c.width = cv.videoWidth; c.height = cv.videoHeight; const x = c.getContext("2d");
+    if (FACING === "user") { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(cv, 0, 0);
+    const t = now(), img = stamp(c, { t, pos: REQ.meta.pos, nama: REQ.meta.nama, shift: REQ.meta.shift, tag: REQ.meta.tag, gps: GPS, srv: true });
+    REQ.src.postMessage({ lsc: "photo", nonce: REQ.nonce, img, t, gps: GPS }, REQ.origin); REQ = null; closeCam(); };
+  document.getElementById("cx").onclick = () => { REQ = null; closeCam(); };
+  document.getElementById("cf").onclick = () => { FACING = FACING === "user" ? "environment" : "user"; openCam(); };
 </script>
 </body>
 </html>
