@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.1 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.2 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -129,6 +129,7 @@ function stamp(src, m) {
     const d = e.data || {}; if (!d.lsc || !OK_ORIGIN(e.origin)) return;
     if (d.lsc === "ping") { e.source.postMessage({ lsc: "pong" }, e.origin); return; }
     if (d.lsc !== "cam") return;
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { e.source.postMessage({ lsc: "camerr", nonce: d.nonce, err: "browser tidak mendukung kamera langsung" }, e.origin); return; }
     REQ = { src: e.source, origin: e.origin, nonce: d.nonce, meta: d.meta || {} }; SRV = +d.srv || Date.now(); PERF = performance.now(); FACING = d.facing === "environment" ? "environment" : "user"; GPS = "";
     document.getElementById("ctag").textContent = REQ.meta.tag || "FOTO"; document.getElementById("cpos").textContent = "Pos jaga: " + (REQ.meta.pos || "-");
     document.getElementById("cnm").textContent = (REQ.meta.nama || "") + (REQ.meta.shift ? " • " + REQ.meta.shift : "");
