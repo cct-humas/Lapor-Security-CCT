@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.2 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.4 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,8 +28,9 @@
 
   #cam{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;color:#fff}
   #cam.on{display:flex}
-  #cam .vw{position:relative;flex:1;overflow:hidden;min-height:0}
-  #cam video{width:100%;height:100%;object-fit:cover}#cam video.mir{transform:scaleX(-1)}
+  #cam .vw{position:relative;flex:1;overflow:hidden;min-height:0;display:flex;align-items:center;justify-content:center;background:#000}
+  #cam .frm{position:relative;width:100%;height:100%;overflow:hidden}
+  #cam video{width:100%;height:100%;object-fit:contain;display:block}#cam video.mir{transform:scaleX(-1)}
   #cam .tag{position:absolute;right:14px;top:14px;background:#F39C33;font-weight:800;font-size:12px;padding:6px 12px;border-radius:999px}
   #cam .wm{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;background:linear-gradient(180deg,transparent,rgba(5,30,15,.75) 35%,rgba(5,30,15,.92));border-bottom:4px solid #F39C33}
   #cam .wr{display:flex;gap:12px;align-items:center}#cam .wl{width:54px;height:54px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}#cam .wl img{width:44px}
@@ -39,6 +40,14 @@
   #cam .bar2{display:flex;align-items:center;justify-content:space-around;padding:18px 0 calc(22px + env(safe-area-inset-bottom));background:#000}
   #cam .bar2 button{width:54px;height:54px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;cursor:pointer}
   #cam .bar2 .sh{width:76px;height:76px;background:#fff;border:5px solid rgba(255,255,255,.35);background-clip:padding-box}
+
+  /* ukuran marking pratinjau = proporsi marking di foto (1cqw = 1% lebar foto) */
+  #cam .frm{container-type:size}
+  #cam .tag{right:3cqw;top:3cqw;font-size:2.8cqw;padding:1.2cqw 2.5cqw}
+  #cam .wm{padding:8cqw 4cqw 2.2cqw;border-bottom-width:.9cqw}
+  #cam .wr{gap:3cqw}#cam .wl{width:13cqw;height:13cqw;border-radius:2.4cqw}#cam .wl img{width:10.4cqw}
+  #cam .clk{font-size:4.6cqw}#cam .dt{font-size:3.2cqw;margin-left:1.5cqw}#cam .ps{font-size:3.3cqw}#cam .nm{font-size:3cqw}
+  #cam .ft{font-size:3.1cqw;margin-top:1.6cqw}#cam .sv{font-size:2.6cqw}
   #cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font-size:15px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -53,9 +62,9 @@
   <button id="retry" type="button">Coba lagi</button>
   <button id="inst" type="button">⬇ Pasang aplikasi di HP</button>
 </div>
-<div id="cam"><div class="vw"><video id="cv" autoplay playsinline muted></video><div class="tag" id="ctag">ABSEN KESIAPAN</div><div class="msg" id="cmsg">Membuka kamera…</div>
+<div id="cam"><div class="vw" id="cvw"><div class="frm" id="cfrm"><video id="cv" autoplay playsinline muted></video><div class="tag" id="ctag">ABSEN KESIAPAN</div>
   <div class="wm"><div class="wr"><div class="wl"><img src="icon-192.png" alt=""></div><div><div><span class="clk" id="cclk">--:--:--</span><span class="dt" id="cdt"></span></div><div class="ps" id="cpos"></div><div class="nm" id="cnm"></div></div></div>
-  <div class="ft"><span><b>PT. CCT</b> Bidang Keamanan &amp; Humas</span><span class="sv">✓ Waktu server</span></div></div></div>
+  <div class="ft"><span><b>PT. CCT</b> Bidang Keamanan &amp; Humas</span><span class="sv">✓ Waktu server</span></div></div></div><div class="msg" id="cmsg">Membuka kamera…</div></div>
   <div class="bar2"><button id="cx" aria-label="Batal">✕</button><button class="sh" id="cs" aria-label="Ambil foto"></button><button id="cf" aria-label="Ganti kamera">⟲</button></div></div>
 <iframe id="app" title="Lapor Security CCT" allow="geolocation *; camera *; clipboard-write *; fullscreen *"></iframe>
 <script>
@@ -121,9 +130,15 @@ function stamp(src, m) {
   function tick() { const t = now(); document.getElementById("cclk").textContent = hms(t); document.getElementById("cdt").textContent = fDL(t); }
   async function openCam() {
     if (ST) ST.getTracks().forEach(t => t.stop()); cmsg.style.display = ""; cmsg.textContent = "Membuka kamera…";
-    try { ST = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: FACING }, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+    try { ST = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: FACING }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      const tr = ST.getVideoTracks()[0];
+      try { const cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.zoom) await tr.applyConstraints({ advanced: [{ zoom: cp.zoom.min }] }); } catch (x) { }
       cv.srcObject = ST; cv.classList.toggle("mir", FACING === "user"); cmsg.style.display = "none"; return true;
     } catch (e) { return e; } }
+  /* bingkai pratinjau = rasio asli kamera (tanpa crop/zoom), marking menempel di dalam bingkai */
+  function fitFrame() { const W = cv.videoWidth, H = cv.videoHeight, box = document.getElementById("cvw"), fr = document.getElementById("cfrm"); if (!W || !H) return;
+    const s = Math.min(box.clientWidth / W, box.clientHeight / H); fr.style.width = Math.round(W * s) + "px"; fr.style.height = Math.round(H * s) + "px"; }
+  cv.addEventListener("loadedmetadata", fitFrame); cv.addEventListener("resize", fitFrame); addEventListener("resize", fitFrame);
   function closeCam() { if (ST) ST.getTracks().forEach(t => t.stop()); ST = null; cam.classList.remove("on"); clearInterval(TK); }
   addEventListener("message", async e => {
     const d = e.data || {}; if (!d.lsc || !OK_ORIGIN(e.origin)) return;
