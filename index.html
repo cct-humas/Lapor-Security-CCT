@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.7 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.13 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -128,18 +128,32 @@ function stamp(src, m) {
   let REQ = null, ST = null, SRV = 0, PERF = 0, GPS = "", TK = null, FACING = "user";
   const now = () => Math.round(SRV + performance.now() - PERF);
   function tick() { const t = now(); document.getElementById("cclk").textContent = hms(t); document.getElementById("cdt").textContent = fDL(t); }
-  async function openCam() {
-    if (ST) ST.getTracks().forEach(t => t.stop()); cmsg.style.display = ""; cmsg.textContent = "Membuka kamera…";
-    try { ST = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: FACING }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-      const tr = ST.getVideoTracks()[0];
-      try { const cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.zoom) await tr.applyConstraints({ advanced: [{ zoom: cp.zoom.min }] }); } catch (x) { }
-      cv.srcObject = ST; cv.classList.toggle("mir", FACING === "user"); cmsg.style.display = "none"; return true;
-    } catch (e) { return e; } }
+  /* Kamera dibuat tahan pemakaian berulang: stream dipakai ulang ±45 dtk, video dipaksa play, tunggu frame siap, buka ulang otomatis bila hitam */
+  let IDLE = null, STF = "";
+  const waitFrame = (ms) => new Promise(r => { const t0 = performance.now(); (function chk() { if (cv.videoWidth > 0 && cv.readyState >= 2) return r(true); if (performance.now() - t0 > ms) return r(false); setTimeout(chk, 120); })(); });
+  function stopStream() { clearTimeout(IDLE); if (ST) ST.getTracks().forEach(t => t.stop()); ST = null; STF = ""; try { cv.srcObject = null; } catch (x) { } }
+  async function openCam(force) {
+    clearTimeout(IDLE); cmsg.style.display = ""; cmsg.textContent = "Membuka kamera…";
+    const live = ST && ST.getVideoTracks().some(t => t.readyState === "live");
+    if (!force && live && STF === FACING) { try { await cv.play(); } catch (x) { } if (await waitFrame(2500)) { cmsg.style.display = "none"; fitFrame(); return true; } }
+    for (let i = 0; i < 2; i++) {
+      stopStream(); await new Promise(r => setTimeout(r, i ? 600 : 150));
+      try { ST = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: FACING }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); STF = FACING;
+        const tr = ST.getVideoTracks()[0];
+        try { const cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.zoom) await tr.applyConstraints({ advanced: [{ zoom: cp.zoom.min }] }); } catch (x) { }
+        cv.srcObject = ST; cv.classList.toggle("mir", FACING === "user"); try { await cv.play(); } catch (x) { }
+        if (await waitFrame(4000)) { cmsg.style.display = "none"; fitFrame(); return true; }
+        cmsg.textContent = "Kamera belum tampil, mencoba lagi…";
+      } catch (e) { if (i === 1 || (e && e.name === "NotAllowedError")) { stopStream(); return e; } }
+    }
+    stopStream(); return new Error("Kamera tidak menampilkan gambar");
+  }
   /* bingkai pratinjau = rasio asli kamera (tanpa crop/zoom), marking menempel di dalam bingkai */
   function fitFrame() { const W = cv.videoWidth, H = cv.videoHeight, box = document.getElementById("cvw"), fr = document.getElementById("cfrm"); if (!W || !H) return;
     const s = Math.min(box.clientWidth / W, box.clientHeight / H); fr.style.width = Math.round(W * s) + "px"; fr.style.height = Math.round(H * s) + "px"; }
   cv.addEventListener("loadedmetadata", fitFrame); cv.addEventListener("resize", fitFrame); addEventListener("resize", fitFrame);
-  function closeCam() { if (ST) ST.getTracks().forEach(t => t.stop()); ST = null; cam.classList.remove("on"); clearInterval(TK); }
+  function closeCam() { cam.classList.remove("on"); clearInterval(TK); try { cv.pause(); } catch (x) { } clearTimeout(IDLE); IDLE = setTimeout(stopStream, 45000); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && !cam.classList.contains("on")) stopStream(); });
   addEventListener("message", async e => {
     const d = e.data || {}; if (!d.lsc || !OK_ORIGIN(e.origin)) return;
     if (d.lsc === "ping") { let tk = null; try { tk = localStorage.getItem("lsc_tk") || sessionStorage.getItem("lsc_tk"); } catch (x) { } e.source.postMessage({ lsc: "pong", tk }, e.origin); return; }
@@ -154,15 +168,16 @@ function stamp(src, m) {
     cam.classList.add("on"); tick(); clearInterval(TK); TK = setInterval(tick, 250);
     if (REQ.meta.gps && navigator.geolocation) navigator.geolocation.getCurrentPosition(p => GPS = p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5), () => { }, { enableHighAccuracy: true, timeout: 8000 });
     const r = await openCam();
-    if (r !== true) { closeCam(); REQ.src.postMessage({ lsc: "camerr", nonce: REQ.nonce, err: (r && r.name === "NotAllowedError") ? "izin kamera ditolak" : "kamera tidak tersedia" }, REQ.origin); REQ = null; }
+    if (r !== true) { closeCam(); stopStream(); REQ.src.postMessage({ lsc: "camerr", nonce: REQ.nonce, err: (r && r.name === "NotAllowedError") ? "izin kamera ditolak" : (r && r.name === "NotReadableError") ? "kamera sedang dipakai aplikasi lain" : "kamera tidak menampilkan gambar" }, REQ.origin); REQ = null; }
   });
-  document.getElementById("cs").onclick = () => { if (!REQ || !cv.videoWidth) return;
+  document.getElementById("cs").onclick = async () => { if (!REQ) return;
+    if (!cv.videoWidth || cv.readyState < 2) { cmsg.style.display = ""; cmsg.textContent = "Kamera belum siap, mohon tunggu…"; const ok = (await waitFrame(2500)) || (await openCam(true)) === true; if (!ok) { cmsg.textContent = "Kamera tidak menampilkan gambar. Tutup (✕) lalu coba lagi."; return; } cmsg.style.display = "none"; }
     const c = document.createElement("canvas"); c.width = cv.videoWidth; c.height = cv.videoHeight; const x = c.getContext("2d");
     if (FACING === "user") { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(cv, 0, 0);
     const t = now(), img = stamp(c, { t, pos: REQ.meta.pos, nama: REQ.meta.nama, shift: REQ.meta.shift, tag: REQ.meta.tag, gps: GPS, srv: true });
     REQ.src.postMessage({ lsc: "photo", nonce: REQ.nonce, img, t, gps: GPS }, REQ.origin); REQ = null; closeCam(); };
-  document.getElementById("cx").onclick = () => { REQ = null; closeCam(); };
-  document.getElementById("cf").onclick = () => { FACING = FACING === "user" ? "environment" : "user"; openCam(); };
+  document.getElementById("cx").onclick = () => { if (REQ) REQ.src.postMessage({ lsc: "camcancel", nonce: REQ.nonce }, REQ.origin); REQ = null; closeCam(); };
+  document.getElementById("cf").onclick = () => { FACING = FACING === "user" ? "environment" : "user"; openCam(true); };
 </script>
 </body>
 </html>
