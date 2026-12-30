@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.4 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.7 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -142,7 +142,10 @@ function stamp(src, m) {
   function closeCam() { if (ST) ST.getTracks().forEach(t => t.stop()); ST = null; cam.classList.remove("on"); clearInterval(TK); }
   addEventListener("message", async e => {
     const d = e.data || {}; if (!d.lsc || !OK_ORIGIN(e.origin)) return;
-    if (d.lsc === "ping") { e.source.postMessage({ lsc: "pong" }, e.origin); return; }
+    if (d.lsc === "ping") { let tk = null; try { tk = localStorage.getItem("lsc_tk") || sessionStorage.getItem("lsc_tk"); } catch (x) { } e.source.postMessage({ lsc: "pong", tk }, e.origin); return; }
+    /* simpan / hapus token "Ingat saya" di halaman ini (alamat tetap, tidak hilang saat aplikasi dibuka ulang) */
+    if (d.lsc === "tk_set") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); (d.rem ? localStorage : sessionStorage).setItem("lsc_tk", String(d.tk || "")); } catch (x) { } return; }
+    if (d.lsc === "tk_clear") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); } catch (x) { } return; }
     if (d.lsc !== "cam") return;
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { e.source.postMessage({ lsc: "camerr", nonce: d.nonce, err: "browser tidak mendukung kamera langsung" }, e.origin); return; }
     REQ = { src: e.source, origin: e.origin, nonce: d.nonce, meta: d.meta || {} }; SRV = +d.srv || Date.now(); PERF = performance.now(); FACING = d.facing === "environment" ? "environment" : "user"; GPS = "";
