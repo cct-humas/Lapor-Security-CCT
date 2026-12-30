@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.1.0 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.1.2 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -42,12 +42,14 @@
   #cam .bar2 .sh{width:76px;height:76px;background:#fff;border:5px solid rgba(255,255,255,.35);background-clip:padding-box}
 
   /* ukuran marking pratinjau = proporsi marking di foto (1cqw = 1% lebar foto) */
-  #cam .frm{container-type:size}
-  #cam .tag{right:3cqw;top:3cqw;font-size:2.8cqw;padding:1.2cqw 2.5cqw}
-  #cam .wm{padding:8cqw 4cqw 2.2cqw;border-bottom-width:.9cqw}
-  #cam .wr{gap:3cqw}#cam .wl{width:13cqw;height:13cqw;border-radius:2.4cqw}#cam .wl img{width:10.4cqw}
-  #cam .clk{font-size:4.6cqw}#cam .dt{font-size:3.2cqw;margin-left:1.5cqw}#cam .ps{font-size:3.3cqw}#cam .nm{font-size:3cqw}
-  #cam .ft{font-size:3.1cqw;margin-top:1.6cqw}#cam .sv{font-size:2.6cqw}
+  /* lapisan marking: ukuran mengikuti sisi terpendek foto (1cqmin = 1% sisi terpendek) & ikut berputar bila HP dimiringkan */
+  #cam .ovl{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);container-type:size;pointer-events:none;transition:transform .3s,width .3s,height .3s}
+  #cam .tag{right:3cqmin;top:3cqmin;font-size:2.8cqmin;padding:1.2cqmin 2.5cqmin}
+  #cam .wm{padding:8cqmin 4cqmin 2.2cqmin;border-bottom-width:.9cqmin}
+  #cam .wr{gap:3cqmin}#cam .wl{width:13cqmin;height:13cqmin;border-radius:2.4cqmin}#cam .wl img{width:10.4cqmin}
+  #cam .clk{font-size:4.6cqmin}#cam .dt{font-size:3.2cqmin;margin-left:1.5cqmin}#cam .ps{font-size:3.3cqmin}#cam .nm{font-size:3cqmin}
+  #cam .ft{font-size:3.1cqmin;margin-top:1.6cqmin}#cam .sv{font-size:2.6cqmin}
+  #cam .bar2 button{transition:transform .3s}
   #cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font-size:15px}
   /* simpan file (Excel) – dibuka di halaman utama agar bisa di iPhone */
   .ov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,sans-serif}
@@ -81,9 +83,9 @@
   <div id="andl" style="display:none"><ol><li>Buka link di <b>Chrome</b>.</li><li>Ketuk menu <b>⋮</b> di kanan atas.</li><li>Pilih <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>, lalu <b>Instal</b>.</li></ol></div>
   <div id="iosok" style="display:none"><p>✅ Aplikasi sudah terpasang dan dibuka dari layar utama.</p></div>
   <button class="b w" id="iosc" type="button">Salin link aplikasi</button><button class="b" id="iosx" type="button">Mengerti</button></div></div>
-<div id="cam"><div class="vw" id="cvw"><div class="frm" id="cfrm"><video id="cv" autoplay playsinline muted></video><div class="tag" id="ctag">ABSEN KESIAPAN</div>
+<div id="cam"><div class="vw" id="cvw"><div class="frm" id="cfrm"><video id="cv" autoplay playsinline muted></video><div class="ovl" id="covl"><div class="tag" id="ctag">ABSEN KESIAPAN</div>
   <div class="wm"><div class="wr"><div class="wl"><img src="icon-192.png" alt=""></div><div><div><span class="clk" id="cclk">--:--:--</span><span class="dt" id="cdt"></span></div><div class="ps" id="cpos"></div><div class="nm" id="cnm"></div></div></div>
-  <div class="ft"><span><b>PT. CCT</b> Bidang Keamanan &amp; Humas</span><span class="sv">✓ Waktu server</span></div></div></div><div class="msg" id="cmsg">Membuka kamera…</div></div>
+  <div class="ft"><span><b>PT. CCT</b> Bidang Keamanan &amp; Humas</span><span class="sv">✓ Waktu server</span></div></div></div></div><div class="msg" id="cmsg">Membuka kamera…</div></div>
   <div class="bar2"><button id="cx" aria-label="Batal">✕</button><button class="sh" id="cs" aria-label="Ambil foto"></button><button id="cf" aria-label="Ganti kamera">⟲</button></div></div>
 <iframe id="app" title="Lapor Security CCT" allow="geolocation *; camera *; clipboard-write *; fullscreen *"></iframe>
 <script>
@@ -144,10 +146,16 @@ const fD = t => { const d = new Date(t); return `${d.getDate()} ${BL[d.getMonth(
 const fDL = t => { const d = new Date(t); return `${HR[d.getDay()]}, ${fD(t)}`; };
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 /* foto bertanda: tanggal, jam, pos, PT CCT */
+/* foto: resolusi maks. 1600 px; dikompres bertahap hanya bila melebihi batas aman (±550 KB) agar tetap tajam saat dilihat/diunduh */
+const FOTO_MAX = 1600, FOTO_SAFE = 550 * 1024;
+function jpegSafe(cv) { let c = cv;
+  for (let pass = 0; pass < 3; pass++) { for (const q of [.9, .85, .8, .75, .7]) { const d = c.toDataURL("image/jpeg", q); if (d.length * .75 <= FOTO_SAFE) return d; }
+    const n = document.createElement("canvas"); n.width = Math.round(c.width * .85); n.height = Math.round(c.height * .85); const x = n.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, n.width, n.height); c = n; }
+  return c.toDataURL("image/jpeg", .7); }
 function stamp(src, m) {
-  const W = src.width, H = src.height, sc = Math.min(1, 900 / Math.max(W, H));
+  const W = src.width, H = src.height, sc = Math.min(1, FOTO_MAX / Math.max(W, H));
   const cv = document.createElement("canvas"); cv.width = Math.round(W * sc); cv.height = Math.round(H * sc);
-  const c = cv.getContext("2d"), w = cv.width, h = cv.height, u = w / 100;
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height, u = Math.min(w, h) / 100; /* skala marking = sisi terpendek: tegak & landscape sama proporsinya */
   c.drawImage(src, 0, 0, w, h);
   const bh = u * (m.gps ? 31 : 27), g = c.createLinearGradient(0, h - bh * 1.35, 0, h);
   g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.35, "rgba(5,30,15,.72)"); g.addColorStop(1, "rgba(5,30,15,.92)");
@@ -167,7 +175,7 @@ function stamp(src, m) {
   c.font = `800 ${u * 3.1}px system-ui,Arial`; c.fillStyle = "#fff"; c.fillText("PT. CCT", lx, y2 + u * .3);
   const pw = c.measureText("PT. CCT ").width; c.font = `500 ${u * 3.1}px system-ui,Arial`; c.fillStyle = "rgba(255,255,255,.85)"; c.fillText("Bidang Keamanan & Humas", lx + pw, y2 + u * .3);
   if (m.tag) { c.font = `800 ${u * 2.8}px system-ui,Arial`; const tw = c.measureText(m.tag).width + u * 5; c.fillStyle = "rgba(243,156,51,.95)"; rr(c, w - tw - u * 3, u * 3, tw, u * 6.4, u * 3.2); c.fill(); c.fillStyle = "#fff"; c.fillText(m.tag, w - tw - u * .5, u * 4.7); }
-  return cv.toDataURL("image/jpeg", .78);
+  return jpegSafe(cv);
 }
 
   let LOGO_IMG = null; { const im = new Image(); im.onload = () => LOGO_IMG = im; im.src = "icon-192.png"; }
@@ -198,7 +206,20 @@ function stamp(src, m) {
   }
   /* bingkai pratinjau = rasio asli kamera (tanpa crop/zoom), marking menempel di dalam bingkai */
   function fitFrame() { const W = cv.videoWidth, H = cv.videoHeight, box = document.getElementById("cvw"), fr = document.getElementById("cfrm"); if (!W || !H) return;
-    const s = Math.min(box.clientWidth / W, box.clientHeight / H); fr.style.width = Math.round(W * s) + "px"; fr.style.height = Math.round(H * s) + "px"; }
+    const s = Math.min(box.clientWidth / W, box.clientHeight / H); fr.style.width = Math.round(W * s) + "px"; fr.style.height = Math.round(H * s) + "px"; placeOvl(); }
+  /* HP dimiringkan sementara layar terkunci tegak: deteksi lewat sensor gravitasi (Android), putar marking & hasil foto */
+  let ROT = 0, RG = 0; const IOSD = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const scrAngle = () => { try { return (screen.orientation && screen.orientation.angle) || 0; } catch (x) { return 0; } };
+  const effRot = () => FACING === "user" ? -ROT : ROT;   /* kamera depan dicerminkan → arah putar dibalik */
+  function placeOvl() { const fr = document.getElementById("cfrm"), o = document.getElementById("covl"); if (!fr || !o) return; const r = effRot();
+    if (r) { o.style.width = fr.clientHeight + "px"; o.style.height = fr.clientWidth + "px"; o.style.transform = `translate(-50%,-50%) rotate(${-r}deg)`; }
+    else { o.style.width = "100%"; o.style.height = "100%"; o.style.transform = "translate(-50%,-50%)"; }
+    document.querySelectorAll("#cam .bar2 button").forEach(b => b.style.transform = r ? `rotate(${-r}deg)` : ""); }
+  addEventListener("devicemotion", e => { if (IOSD || !cam.classList.contains("on")) return; const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+    let r = ROT; if (scrAngle() !== 0) r = 0; else if (g.x > 6.5 && Math.abs(g.y) < 5) r = -90; else if (g.x < -6.5 && Math.abs(g.y) < 5) r = 90; else if (g.y > 6.5 || Math.abs(g.x) < 3.5) r = 0;
+    if (r !== ROT) { if (r === RG) { ROT = r; placeOvl(); } RG = r; } });
+  function rotCanvas(c, r) { if (!r) return c; const n = document.createElement("canvas"); n.width = c.height; n.height = c.width; const x = n.getContext("2d");
+    x.translate(n.width / 2, n.height / 2); x.rotate(r * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2); return n; }
   cv.addEventListener("loadedmetadata", fitFrame); cv.addEventListener("resize", fitFrame); addEventListener("resize", fitFrame);
   function closeCam() { cam.classList.remove("on"); clearInterval(TK); try { cv.pause(); } catch (x) { } clearTimeout(IDLE); IDLE = setTimeout(stopStream, 45000); }
   document.addEventListener("visibilitychange", () => { if (document.hidden && !cam.classList.contains("on")) stopStream(); });
@@ -215,7 +236,10 @@ function stamp(src, m) {
     if (d.lsc === "fs") { const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
       try { if (on || d.off) { if (on) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
         else { const el = document.documentElement; await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: "hide" }); } } catch (x) { }
-      e.source.postMessage({ lsc: "fsst", on: !!(document.fullscreenElement || document.webkitFullscreenElement) }, e.origin); return; }
+      let locked = false; const fsOn = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (fsOn && d.land && !d.off) { try { await screen.orientation.lock("landscape"); locked = true; } catch (x) { } }   /* HP: dashboard TV tampil landscape */
+      if (!fsOn) { try { screen.orientation.unlock(); } catch (x) { } }
+      e.source.postMessage({ lsc: "fsst", on: fsOn, locked, req: !d.off }, e.origin); return; }
     if (d.lsc === "dl") { if (d.buf) openDl(String(d.name || "laporan.xlsx"), d.buf, d.type); return; }
     if (d.lsc !== "cam") return;
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { e.source.postMessage({ lsc: "camerr", nonce: d.nonce, err: "browser tidak mendukung kamera langsung" }, e.origin); return; }
@@ -231,7 +255,7 @@ function stamp(src, m) {
     if (!cv.videoWidth || cv.readyState < 2) { cmsg.style.display = ""; cmsg.textContent = "Kamera belum siap, mohon tunggu…"; const ok = (await waitFrame(2500)) || (await openCam(true)) === true; if (!ok) { cmsg.textContent = "Kamera tidak menampilkan gambar. Tutup (✕) lalu coba lagi."; return; } cmsg.style.display = "none"; }
     const c = document.createElement("canvas"); c.width = cv.videoWidth; c.height = cv.videoHeight; const x = c.getContext("2d");
     if (FACING === "user") { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(cv, 0, 0);
-    const t = now(), img = stamp(c, { t, pos: REQ.meta.pos, nama: REQ.meta.nama, shift: REQ.meta.shift, tag: REQ.meta.tag, gps: GPS, srv: true });
+    const t = now(), img = stamp(rotCanvas(c, effRot()), { t, pos: REQ.meta.pos, nama: REQ.meta.nama, shift: REQ.meta.shift, tag: REQ.meta.tag, gps: GPS, srv: true });
     REQ.src.postMessage({ lsc: "photo", nonce: REQ.nonce, img, t, gps: GPS }, REQ.origin); REQ = null; closeCam(); };
   document.getElementById("cx").onclick = () => { if (REQ) REQ.src.postMessage({ lsc: "camcancel", nonce: REQ.nonce }, REQ.origin); REQ = null; closeCam(); };
   document.getElementById("cf").onclick = () => { FACING = FACING === "user" ? "environment" : "user"; openCam(true); };
