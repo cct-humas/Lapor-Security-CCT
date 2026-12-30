@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.19 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.1.0 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -207,6 +207,7 @@ function stamp(src, m) {
     const d = e.data || {}; if (!d.lsc || !OK_ORIGIN(e.origin)) return;
     if (d.lsc === "ping") { let tk = null; try { tk = localStorage.getItem("lsc_tk") || sessionStorage.getItem("lsc_tk"); } catch (x) { } e.source.postMessage({ lsc: "pong", tk, sa: STANDALONE, ios: IOS }, e.origin); return; }
     if (d.lsc === "install") { window.showInstall(); return; }
+    if (d.lsc === "home") { location.href = location.pathname; return; }
     /* simpan / hapus token "Ingat saya" di halaman ini (alamat tetap, tidak hilang saat aplikasi dibuka ulang) */
     if (d.lsc === "tk_set") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); (d.rem ? localStorage : sessionStorage).setItem("lsc_tk", String(d.tk || "")); } catch (x) { } return; }
     if (d.lsc === "tk_clear") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); } catch (x) { } return; }
