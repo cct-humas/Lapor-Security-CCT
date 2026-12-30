@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.16 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.19 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -73,8 +73,13 @@
 <div class="ov" id="dlo"><div class="bx"><h3>📄 File siap disimpan</h3><p id="dln"></p>
   <button class="b" id="dlsh" type="button">Simpan / Bagikan file</button><a class="b w" id="dla" href="#">Unduh file</a><button class="b w" id="dlx" type="button">Tutup</button>
   <p id="dlh" style="margin:12px 0 0;font-size:12.5px"></p></div></div>
-<div class="ov" id="ios"><div class="bx"><h3>Pasang di iPhone / iPad</h3><p id="iosm">iPhone tidak punya tombol pasang otomatis. Pasang lewat Safari:</p>
-  <ol id="iosl"><li>Ketuk ikon <b>Bagikan</b> <svg class="shi" viewBox="0 0 24 24" fill="none" stroke="#1B6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> di bawah layar (atau di menu ••• kanan bawah)</li><li>Gulir lalu pilih <b>Tambah ke Layar Utama</b> (Add to Home Screen)</li><li>Ketuk <b>Tambah</b>, lalu buka aplikasi dari ikon <b>Lapor CCT</b> di layar utama</li></ol>
+<div class="ov" id="ios"><div class="bx" style="max-height:88vh;overflow:auto"><h3 id="iost">Pasang di iPhone / iPad</h3><p id="iosm">iPhone tidak punya tombol pasang otomatis. Pasang lewat <b>Safari</b>:</p>
+  <div id="iosl"><ol><li>Ketuk ikon <b>Bagikan</b> <svg class="shi" viewBox="0 0 24 24" fill="none" stroke="#1B6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> di bar bawah Safari.<br><small>iOS 26: ketuk <b>•••</b> di kanan bawah, lalu <b>Bagikan</b>.</small></li>
+  <li>Gulir daftar ke bawah, pilih <b>Tambah ke Layar Utama</b> (Add to Home Screen).<br><small>Bila ada pilihan <b>Buka sebagai Aplikasi Web</b>, biarkan <b>aktif</b>.</small></li>
+  <li>Ketuk <b>Tambah</b>, lalu buka aplikasi dari ikon <b>Lapor CCT</b> di layar utama dan login sekali lagi.</li></ol>
+  <p style="margin:10px 0 0;font-size:13px"><b>Tidak ada "Tambah ke Layar Utama"?</b><br>• Pastikan bukan mode <b>Pribadi (Private)</b>: ketuk ikon tab, pilih grup tab biasa.<br>• Gulir ke paling bawah daftar Bagikan → <b>Edit Tindakan</b> → tambahkan <b>Tambah ke Layar Utama</b>.<br>• Buka link dari aplikasi <b>Safari</b> langsung, bukan dari dalam WhatsApp.</p></div>
+  <div id="andl" style="display:none"><ol><li>Buka link di <b>Chrome</b>.</li><li>Ketuk menu <b>⋮</b> di kanan atas.</li><li>Pilih <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>, lalu <b>Instal</b>.</li></ol></div>
+  <div id="iosok" style="display:none"><p>✅ Aplikasi sudah terpasang dan dibuka dari layar utama.</p></div>
   <button class="b w" id="iosc" type="button">Salin link aplikasi</button><button class="b" id="iosx" type="button">Mengerti</button></div></div>
 <div id="cam"><div class="vw" id="cvw"><div class="frm" id="cfrm"><video id="cv" autoplay playsinline muted></video><div class="tag" id="ctag">ABSEN KESIAPAN</div>
   <div class="wm"><div class="wr"><div class="wl"><img src="icon-192.png" alt=""></div><div><div><span class="clk" id="cclk">--:--:--</span><span class="dt" id="cdt"></span></div><div class="ps" id="cpos"></div><div class="nm" id="cnm"></div></div></div>
@@ -103,7 +108,13 @@
   const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
   const SAFARI = IOS && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Line|WhatsApp/i.test(navigator.userAgent);
   const ios = document.getElementById("ios");
-  function showIOS() { if (!SAFARI) document.getElementById("iosm").innerHTML = "Pemasangan di iPhone hanya bisa dari <b>Safari</b>. Salin link aplikasi, buka <b>Safari</b>, tempel link, lalu:"; ios.classList.add("on"); }
+  /* panduan pasang: iPhone (Safari), Android (Chrome) atau sudah terpasang */
+  function showIOS() { const $i = id => document.getElementById(id), ok = STANDALONE, iosM = IOS && !ok;
+    $i("iost").textContent = ok ? "Aplikasi sudah terpasang" : IOS ? "Pasang di iPhone / iPad" : "Pasang di HP Android";
+    $i("iosl").style.display = iosM ? "block" : "none"; $i("andl").style.display = !IOS && !ok ? "block" : "none"; $i("iosok").style.display = ok ? "block" : "none"; $i("iosc").style.display = ok ? "none" : "block";
+    $i("iosm").innerHTML = ok ? "" : IOS ? (SAFARI ? "iPhone tidak punya tombol pasang otomatis. Pasang lewat <b>Safari</b>:" : "Link ini dibuka dari aplikasi lain. Pemasangan di iPhone hanya bisa dari <b>Safari</b>: salin link, buka <b>Safari</b>, tempel link, lalu:") : "Pasang lewat Chrome:";
+    ios.classList.add("on"); }
+  window.showInstall = async () => { if (!IOS && deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; return; } showIOS(); };
   document.getElementById("iosx").onclick = () => { ios.classList.remove("on"); try { localStorage.setItem("lsc_ios_hint", String(Date.now())); } catch (x) { } };
   document.getElementById("iosc").onclick = async () => { const u = location.href.split("#")[0].split("?")[0]; try { await navigator.clipboard.writeText(u); document.getElementById("iosc").textContent = "✓ Link disalin – tempel di Safari"; } catch (x) { prompt("Salin link ini lalu buka di Safari:", u); } };
   if (IOS && !STANDALONE) { inst.style.display = "inline-block"; inst.textContent = "⬇ Cara pasang di iPhone";
@@ -194,7 +205,8 @@ function stamp(src, m) {
   ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { try { f.contentWindow.postMessage({ lsc: "fsst", on: !!(document.fullscreenElement || document.webkitFullscreenElement) }, "*"); } catch (x) { } }));
   addEventListener("message", async e => {
     const d = e.data || {}; if (!d.lsc || !OK_ORIGIN(e.origin)) return;
-    if (d.lsc === "ping") { let tk = null; try { tk = localStorage.getItem("lsc_tk") || sessionStorage.getItem("lsc_tk"); } catch (x) { } e.source.postMessage({ lsc: "pong", tk }, e.origin); return; }
+    if (d.lsc === "ping") { let tk = null; try { tk = localStorage.getItem("lsc_tk") || sessionStorage.getItem("lsc_tk"); } catch (x) { } e.source.postMessage({ lsc: "pong", tk, sa: STANDALONE, ios: IOS }, e.origin); return; }
+    if (d.lsc === "install") { window.showInstall(); return; }
     /* simpan / hapus token "Ingat saya" di halaman ini (alamat tetap, tidak hilang saat aplikasi dibuka ulang) */
     if (d.lsc === "tk_set") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); (d.rem ? localStorage : sessionStorage).setItem("lsc_tk", String(d.tk || "")); } catch (x) { } return; }
     if (d.lsc === "tk_clear") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); } catch (x) { } return; }
