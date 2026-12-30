@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.1.4 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.1.5 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -75,6 +75,9 @@
 <div class="ov" id="dlo"><div class="bx"><h3>📄 File siap disimpan</h3><p id="dln"></p>
   <button class="b" id="dlsh" type="button">Simpan / Bagikan file</button><a class="b w" id="dla" href="#">Unduh file</a><button class="b w" id="dlx" type="button">Tutup</button>
   <p id="dlh" style="margin:12px 0 0;font-size:12.5px"></p></div></div>
+<div class="ov" id="sho"><div class="bx"><h3>📷 Kirim foto ke WhatsApp</h3><p id="shn"></p><div id="shp" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:6px"></div>
+  <button class="b" id="shs" type="button">Kirim foto + pesan</button><button class="b w" id="shd" type="button">Unduh foto & salin pesan</button><button class="b w" id="shx" type="button">Tutup</button>
+  <p style="margin:12px 0 0;font-size:12.5px">Pilih <b>WhatsApp</b> atau <b>WA Business</b>, lalu pilih grup. Pesan laporan ikut sebagai keterangan foto.</p></div></div>
 <div class="ov" id="ios"><div class="bx" style="max-height:88vh;overflow:auto"><h3 id="iost">Pasang di iPhone / iPad</h3><p id="iosm">iPhone tidak punya tombol pasang otomatis. Pasang lewat <b>Safari</b>:</p>
   <div id="iosl"><ol><li>Ketuk ikon <b>Bagikan</b> <svg class="shi" viewBox="0 0 24 24" fill="none" stroke="#1B6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> di bar bawah Safari.<br><small>iOS 26: ketuk <b>•••</b> di kanan bawah, lalu <b>Bagikan</b>.</small></li>
   <li>Gulir daftar ke bawah, pilih <b>Tambah ke Layar Utama</b> (Add to Home Screen).<br><small>Bila ada pilihan <b>Buka sebagai Aplikasi Web</b>, biarkan <b>aktif</b>.</small></li>
@@ -122,6 +125,17 @@
   if (IOS && !STANDALONE) { inst.style.display = "inline-block"; inst.textContent = "⬇ Cara pasang di iPhone";
     let last = 0; try { last = +localStorage.getItem("lsc_ios_hint") || 0; } catch (x) { }
     if (Date.now() - last > 3 * 86400000) setTimeout(showIOS, 4000); }
+  /* kirim foto laporan + pesan ke WA (menu Bagikan HP) */
+  const sho = document.getElementById("sho"); let SHF = [], SHT = "", SHU = [];
+  function openShare(text, files) { SHT = text; SHF = files.map(f => new File([f.buf], f.name, { type: f.type || "image/jpeg" })); SHU.forEach(u => URL.revokeObjectURL(u)); SHU = SHF.map(f => URL.createObjectURL(f));
+    document.getElementById("shn").textContent = SHF.length + " foto siap dikirim bersama pesan laporan.";
+    document.getElementById("shp").innerHTML = SHU.map(u => `<img src="${u}" style="height:74px;border-radius:9px;flex:none">`).join("");
+    let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: SHF })); } catch (x) { }
+    document.getElementById("shs").style.display = can ? "block" : "none"; document.getElementById("shd").className = can ? "b w" : "b"; sho.classList.add("on"); }
+  document.getElementById("shx").onclick = () => sho.classList.remove("on"); sho.addEventListener("click", e => { if (e.target === sho) sho.classList.remove("on"); });
+  document.getElementById("shs").onclick = async () => { try { await navigator.share({ files: SHF, text: SHT }); sho.classList.remove("on"); } catch (e) { if (e && e.name === "AbortError") return; try { await navigator.share({ files: SHF }); try { await navigator.clipboard.writeText(SHT); } catch (x) { } sho.classList.remove("on"); } catch (x) { } } };
+  document.getElementById("shd").onclick = async () => { try { await navigator.clipboard.writeText(SHT); } catch (x) { } SHF.forEach((f, i) => { const a = document.createElement("a"); a.href = SHU[i]; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); });
+    document.getElementById("shn").textContent = "Foto diunduh & pesan disalin. Di WA: lampirkan foto, lalu tempel pesan."; };
   /* simpan file dari aplikasi (Excel): di iPhone memakai menu Bagikan → Simpan ke File */
   const dlo = document.getElementById("dlo"), dla = document.getElementById("dla"); let DLF = null, DLU = "";
   function closeDl() { dlo.classList.remove("on"); if (DLU) setTimeout(() => URL.revokeObjectURL(DLU), 60000); }
@@ -244,6 +258,7 @@ function stamp(src, m) {
       if (fsOn && d.land && !d.off) { try { await screen.orientation.lock("landscape"); locked = true; } catch (x) { } }   /* HP: dashboard TV tampil landscape */
       if (!fsOn) { try { screen.orientation.unlock(); } catch (x) { } }
       e.source.postMessage({ lsc: "fsst", on: fsOn, locked, req: !d.off }, e.origin); return; }
+    if (d.lsc === "share") { openShare(d.text || "", d.files || []); return; }
     if (d.lsc === "dl") { if (d.buf) openDl(String(d.name || "laporan.xlsx"), d.buf, d.type); return; }
     if (d.lsc !== "cam") return;
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { e.source.postMessage({ lsc: "camerr", nonce: d.nonce, err: "browser tidak mendukung kamera langsung" }, e.origin); return; }
