@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.13 (30 Des 2026) -->
+<!-- Lapor Security CCT · pembungkus aplikasi HP (PWA) · Versi 1.0.15 (30 Des 2026) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -49,6 +49,14 @@
   #cam .clk{font-size:4.6cqw}#cam .dt{font-size:3.2cqw;margin-left:1.5cqw}#cam .ps{font-size:3.3cqw}#cam .nm{font-size:3cqw}
   #cam .ft{font-size:3.1cqw;margin-top:1.6cqw}#cam .sv{font-size:2.6cqw}
   #cam .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;font-size:15px}
+  /* simpan file (Excel) – dibuka di halaman utama agar bisa di iPhone */
+  .ov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,sans-serif}
+  .ov.on{display:flex}.ov .bx{background:#fff;color:#1d2b22;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));animation:up .3s ease-out}
+  @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .ov h3{margin:0 0 4px;font-size:18px}.ov p{margin:0 0 14px;color:#5d6b62;font-size:14px;line-height:1.45}
+  .ov .b{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:700 15px system-ui,sans-serif;margin-top:8px;cursor:pointer;background:#1B6B3A;color:#fff;text-align:center;text-decoration:none;box-sizing:border-box}
+  .ov .b.w{background:#EEF2EF;color:#1B6B3A}.ov ol{margin:0 0 6px;padding-left:22px;font-size:14.5px;line-height:1.7}.ov ol b{color:#1B6B3A}
+  .ov .shi{display:inline-block;width:20px;height:20px;vertical-align:-4px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -62,6 +70,12 @@
   <button id="retry" type="button">Coba lagi</button>
   <button id="inst" type="button">⬇ Pasang aplikasi di HP</button>
 </div>
+<div class="ov" id="dlo"><div class="bx"><h3>📄 File siap disimpan</h3><p id="dln"></p>
+  <button class="b" id="dlsh" type="button">Simpan / Bagikan file</button><a class="b w" id="dla" href="#">Unduh file</a><button class="b w" id="dlx" type="button">Tutup</button>
+  <p id="dlh" style="margin:12px 0 0;font-size:12.5px"></p></div></div>
+<div class="ov" id="ios"><div class="bx"><h3>Pasang di iPhone / iPad</h3><p id="iosm">iPhone tidak punya tombol pasang otomatis. Pasang lewat Safari:</p>
+  <ol id="iosl"><li>Ketuk ikon <b>Bagikan</b> <svg class="shi" viewBox="0 0 24 24" fill="none" stroke="#1B6B3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> di bawah layar (atau di menu ••• kanan bawah)</li><li>Gulir lalu pilih <b>Tambah ke Layar Utama</b> (Add to Home Screen)</li><li>Ketuk <b>Tambah</b>, lalu buka aplikasi dari ikon <b>Lapor CCT</b> di layar utama</li></ol>
+  <button class="b w" id="iosc" type="button">Salin link aplikasi</button><button class="b" id="iosx" type="button">Mengerti</button></div></div>
 <div id="cam"><div class="vw" id="cvw"><div class="frm" id="cfrm"><video id="cv" autoplay playsinline muted></video><div class="tag" id="ctag">ABSEN KESIAPAN</div>
   <div class="wm"><div class="wr"><div class="wl"><img src="icon-192.png" alt=""></div><div><div><span class="clk" id="cclk">--:--:--</span><span class="dt" id="cdt"></span></div><div class="ps" id="cpos"></div><div class="nm" id="cnm"></div></div></div>
   <div class="ft"><span><b>PT. CCT</b> Bidang Keamanan &amp; Humas</span><span class="sv">✓ Waktu server</span></div></div></div><div class="msg" id="cmsg">Membuka kamera…</div></div>
@@ -83,7 +97,30 @@
   retry.onclick = load; addEventListener("online", () => { if (!f.classList.contains("on")) load(); });
   let deferred = null;
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; inst.style.display = "inline-block"; });
-  inst.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; inst.style.display = "none"; };
+  inst.onclick = async () => { if (IOS) return showIOS(); if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; inst.style.display = "none"; };
+  /* iPhone / iPad: tidak ada tombol pasang otomatis → tampilkan panduan "Tambah ke Layar Utama" */
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const STANDALONE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const SAFARI = IOS && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Line|WhatsApp/i.test(navigator.userAgent);
+  const ios = document.getElementById("ios");
+  function showIOS() { if (!SAFARI) document.getElementById("iosm").innerHTML = "Pemasangan di iPhone hanya bisa dari <b>Safari</b>. Salin link aplikasi, buka <b>Safari</b>, tempel link, lalu:"; ios.classList.add("on"); }
+  document.getElementById("iosx").onclick = () => { ios.classList.remove("on"); try { localStorage.setItem("lsc_ios_hint", String(Date.now())); } catch (x) { } };
+  document.getElementById("iosc").onclick = async () => { const u = location.href.split("#")[0].split("?")[0]; try { await navigator.clipboard.writeText(u); document.getElementById("iosc").textContent = "✓ Link disalin – tempel di Safari"; } catch (x) { prompt("Salin link ini lalu buka di Safari:", u); } };
+  if (IOS && !STANDALONE) { inst.style.display = "inline-block"; inst.textContent = "⬇ Cara pasang di iPhone";
+    let last = 0; try { last = +localStorage.getItem("lsc_ios_hint") || 0; } catch (x) { }
+    if (Date.now() - last > 3 * 86400000) setTimeout(showIOS, 4000); }
+  /* simpan file dari aplikasi (Excel): di iPhone memakai menu Bagikan → Simpan ke File */
+  const dlo = document.getElementById("dlo"), dla = document.getElementById("dla"); let DLF = null, DLU = "";
+  function closeDl() { dlo.classList.remove("on"); if (DLU) setTimeout(() => URL.revokeObjectURL(DLU), 60000); }
+  document.getElementById("dlx").onclick = closeDl; dlo.addEventListener("click", e => { if (e.target === dlo) closeDl(); });
+  document.getElementById("dlsh").onclick = async () => { if (!DLF) return;
+    try { if (navigator.canShare && navigator.canShare({ files: [DLF] })) { await navigator.share({ files: [DLF], title: DLF.name }); closeDl(); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    dla.click(); };
+  function openDl(name, buf, type) { DLF = new File([buf], name, { type: type || "application/octet-stream" }); if (DLU) URL.revokeObjectURL(DLU); DLU = URL.createObjectURL(DLF);
+    dla.href = DLU; dla.download = name; document.getElementById("dln").textContent = name + " · " + Math.max(1, Math.round(buf.byteLength / 1024)) + " KB";
+    const canSh = !!(navigator.canShare && navigator.canShare({ files: [DLF] })); document.getElementById("dlsh").style.display = canSh ? "block" : "none"; dla.className = canSh ? "b w" : "b";
+    document.getElementById("dlh").innerHTML = IOS ? "iPhone: pilih <b>Simpan ke File</b> (Save to Files) atau kirim langsung ke WhatsApp / email." : "File tersimpan di folder <b>Download</b> HP.";
+    dlo.classList.add("on"); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   load();
 
@@ -160,6 +197,7 @@ function stamp(src, m) {
     /* simpan / hapus token "Ingat saya" di halaman ini (alamat tetap, tidak hilang saat aplikasi dibuka ulang) */
     if (d.lsc === "tk_set") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); (d.rem ? localStorage : sessionStorage).setItem("lsc_tk", String(d.tk || "")); } catch (x) { } return; }
     if (d.lsc === "tk_clear") { try { localStorage.removeItem("lsc_tk"); sessionStorage.removeItem("lsc_tk"); } catch (x) { } return; }
+    if (d.lsc === "dl") { if (d.buf) openDl(String(d.name || "laporan.xlsx"), d.buf, d.type); return; }
     if (d.lsc !== "cam") return;
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { e.source.postMessage({ lsc: "camerr", nonce: d.nonce, err: "browser tidak mendukung kamera langsung" }, e.origin); return; }
     REQ = { src: e.source, origin: e.origin, nonce: d.nonce, meta: d.meta || {} }; SRV = +d.srv || Date.now(); PERF = performance.now(); FACING = d.facing === "environment" ? "environment" : "user"; GPS = "";
